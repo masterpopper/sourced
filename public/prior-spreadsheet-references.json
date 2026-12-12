@@ -1,0 +1,9 @@
+[
+ {"id":"ref-pants-001","title":"Pants 001","category":"Pants","price":14,"subtitle":"27+ colorways listed","sourceCell":"A15","sourceTitle":"Essentials Pants","productUrl":"https://litbuy.com/product/weidian/7893733649","observedAt":"2026-11-11","verificationStatus":"unverified"},
+ {"id":"ref-hoodie-001","title":"Zip hoodie 001","category":"Hoodies","price":24,"subtitle":"2+ colorways listed","sourceCell":"A14","sourceTitle":"Burberry Zipper Hoodie","productUrl":null,"observedAt":"2026-11-11","verificationStatus":"unverified"},
+ {"id":"ref-shirt-001","title":"Long-sleeve tee 001","category":"Shirts","price":14,"subtitle":"7+ colorways listed","sourceCell":"A13","sourceTitle":"Acne Studios Long Tee","productUrl":null,"observedAt":"2026-11-11","verificationStatus":"unverified"},
+ {"id":"ref-shoe-001","title":"Low-top sneaker 001","category":"Shoes","price":null,"subtitle":"29+ colorways listed","sourceCell":"F12","sourceTitle":"Nike Air Force 1","productUrl":null,"observedAt":"2026-11-11","verificationStatus":"unverified"},
+ {"id":"ref-jacket-001","title":"Quilted jacket 001","category":"Jackets","price":null,"subtitle":"10+ colorways listed","sourceCell":"F14","sourceTitle":"The North Face Quilted Jacket","productUrl":null,"observedAt":"2026-11-11","verificationStatus":"unverified"},
+ {"id":"ref-jacket-002","title":"Jacket 002","category":"Jackets","price":null,"subtitle":"14+ colorways listed","sourceCell":"F15","sourceTitle":"Arcteryx Jacket","productUrl":null,"observedAt":"2026-11-11","verificationStatus":"unverified"},
+ {"id":"ref-set-001","title":"Two-piece set 001","category":"Sets","price":null,"subtitle":"15+ colorways listed","sourceCell":"F13","sourceTitle":"Ralph Lauren Set","productUrl":null,"observedAt":"2026-11-11","verificationStatus":"unverified"}
+]
