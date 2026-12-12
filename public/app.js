@@ -39,7 +39,7 @@ function details(id){
 $('load-more').addEventListener('click',()=>{visibleLimit+=48;render();});
 $('grid').addEventListener('error',e=>{if(e.target.tagName==='IMG'){e.target.hidden=true;const label=e.target.closest('.photo')?.querySelector('.sample');if(label)label.textContent='SOURCE PHOTO UNAVAILABLE';}},true);
 $('detail-content').addEventListener('click',e=>{const b=e.target.closest('[data-gallery-image]');if(!b)return;$('detail-image').src=b.dataset.galleryImage;document.querySelectorAll('[data-gallery-image]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));});
-$('join').href=REGISTER_URL;
+
 $('search').addEventListener('input',e=>{visibleLimit=48;query=e.target.value.toLowerCase().trim();render();});
 $('brand').addEventListener('change',e=>{brand=e.target.value;visibleLimit=48;render();});
 for(const id of ['sort','min','max'])$(id).addEventListener('input',render);
@@ -48,7 +48,7 @@ $('all-top').addEventListener('click',()=>{reset();$('catalog').scrollIntoView()
 $('grid').addEventListener('click',e=>{const save=e.target.closest('[data-save]');if(save){const id=save.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);try{localStorage.setItem('sourced-pilot-saved',JSON.stringify([...saved]));}catch{}render();toast(saved.has(id)?'Saved to your shortlist':'Removed from shortlist');return;}const open=e.target.closest('[data-open]');if(open)details(open.dataset.open);});
 $('saved-nav').addEventListener('click',()=>{savedOnly=!savedOnly;category='All finds';render();$('catalog').scrollIntoView();});
 for(const id of ['clear','empty-reset'])$(id).addEventListener('click',reset);
-$('how').addEventListener('click',()=>$('guide').showModal());
+
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}}));
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('search').focus();}});
