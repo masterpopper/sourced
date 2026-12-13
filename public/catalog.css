@@ -10,7 +10,7 @@
 
 .catalog-controls{display:flex;gap:20px;align-items:center;flex-shrink:0}.brand-filter{display:flex;gap:10px;align-items:center;font-size:11px;color:var(--muted)}.brand-filter select{max-width:180px;background:var(--bg);color:white;border:1px solid var(--line);padding:9px;font-size:11px}@media(max-width:1000px){.catalog-controls{justify-content:space-between;border-top:1px solid var(--line)}}@media(max-width:620px){.catalog-controls{gap:10px}.brand-filter select{max-width:160px}.catalog-controls .sort{font-size:10px;gap:7px}.catalog-controls .sort select{max-width:125px;font-size:10px}}
 
-/* Sourced All launch branding */
+/* Sourced Haul launch branding */
 .logo .brand-all{color:#bb9af7;margin-left:7px;letter-spacing:-1.5px}header nav{margin-left:auto;gap:28px}.kdesk-ad{margin:0;padding:18px 4% 24px;border:0;border-top:1px solid var(--line);display:flex;justify-content:flex-end;align-items:center;gap:18px}.ad-label{font:8px monospace;letter-spacing:.12em;color:var(--muted)}.kdesk-ad a{display:flex;align-items:center;gap:24px;padding:12px 17px;border:1px solid #443650;background:#17131e}.kdesk-ad strong{font-size:16px;letter-spacing:-.4px}.kdesk-ad strong span{color:#bb9af7}.kdesk-ad a>span{font-size:11px;color:#b6afc1}.kdesk-ad a:hover{border-color:#bb9af7}@media(max-width:620px){header nav{gap:17px}.logo .brand-all{margin-left:4px}.kdesk-ad{padding:16px 5%;flex-wrap:wrap;gap:10px}.kdesk-ad a{gap:18px}}
 
 /* Featured KDesk advertisement */
@@ -27,3 +27,5 @@
 
 /* Slim horizontal footer banner */
 .kdesk-footer.campaign{max-width:none;grid-template-columns:110px 1fr;min-height:0;height:112px;margin:12px 4% 24px}.campaign-art>span{font-size:58px;letter-spacing:-5px}.campaign-art>span>span{font-size:34px;letter-spacing:-3px}.campaign-wordmark{font-size:7px;margin-top:5px;letter-spacing:.25em}.campaign-copy{padding:17px 24px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:30px;align-content:center;align-items:center}.campaign-label{grid-column:1;font-size:7px}.campaign-copy h2{grid-column:1;font-size:24px;line-height:1.1;margin:6px 0 0}.campaign-copy h2 br{display:none}.campaign-copy h2 em{margin-left:6px}.campaign-copy p{display:none}.kdesk-footer.campaign a{grid-column:2;grid-row:1/3;padding:12px 18px;gap:28px}@media(max-width:620px){.kdesk-footer.campaign{width:90%;height:100px;grid-template-columns:65px 1fr;margin:12px 5% 22px}.campaign-art>span{font-size:39px;letter-spacing:-4px}.campaign-art>span>span{font-size:22px}.campaign-wordmark{font-size:6px}.campaign-copy{padding:12px;column-gap:12px}.campaign-copy h2{font-size:17px}.campaign-copy h2 br{display:block}.campaign-copy h2 em{margin-left:0}.kdesk-footer.campaign a{padding:10px;font-size:10px;gap:8px}}
+
+.catalog-intro{max-width:370px;font-size:12px;line-height:1.7;color:var(--muted);margin:0 22px}.intro-row{flex-wrap:wrap;row-gap:16px}@media(max-width:620px){.catalog-intro{margin:0;max-width:100%;font-size:11px}}

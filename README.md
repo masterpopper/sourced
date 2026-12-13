@@ -1,7 +1,9 @@
-# Sourced
+# Sourced Haul
 
-Upload this folder contents to the GitHub repository Code tab using Add file > Upload files. Keep public/ as a folder. Do not upload the ZIP to Releases.
+Complete static website for GitHub and Cloudflare Workers Builds.
 
-Cloudflare Pages: connect this repository, branch main, framework None, build command blank, output directory public. Future GitHub commits deploy automatically.
+Upload everything in this folder to the repository root. Keep the public folder intact. Replace matching files and commit. The existing Cloudflare Git integration deploys the commit.
 
-22,317 catalog listings. No database, paid data feed or build dependencies required.
+wrangler.jsonc uses Worker name sourced and serves ./public. No build step, database or paid data feed is required.
+
+The catalog contains 22,317 listings with invite code UB7RLLV2N. Product images load from external source hosts.
