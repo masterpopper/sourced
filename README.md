@@ -1,6 +1,6 @@
 # Seller platform waitlist — configured for the shared D1 database
 
-The landing page explicitly says **Coming soon** and **the app is not released yet**. It collects opt-in emails, optional seller category and campaign source in a shared private seller-platform D1 database. No payments, user accounts, custom domains for sellers, Supabase project, AI calls, or paid API required for the waitlist. There is no pretend signup counter. Brand name is configurable; "Catalog Studio" is a working name. The existing business website is NOT modified or replaced by this package.
+The landing page explicitly says **Coming soon** and **the app is not released yet**. It collects opt-in emails, optional seller category and campaign source in a shared private seller-platform D1 database. No payments, user accounts, custom domains for sellers, Supabase project, AI calls, or paid API required for the waitlist. There is no pretend signup counter. Brand name is configurable; "Sourced Haul" is a working name. The existing business website is NOT modified or replaced by this package.
 
 ## Publish today (new seller-platform Worker, not your old SourceHaul / Velora Worker)
 Use the account of the legally authorized business owner/guardian. Make sure the operator accepts the privacy text and can honor deletion requests. Don't paste any account secrets into chat. No live customer email should be used for testing.
@@ -11,7 +11,7 @@ Use the account of the legally authorized business owner/guardian. Make sure the
    - `npx wrangler secret put RATE_SECRET` — use a random secret at least 32 characters.
    - `npx wrangler secret put ADMIN_EXPORT_KEY` — a **different** random secret at least 32 characters. Keep it private and safe.
    - `npx wrangler secret put CONTACT_EMAIL` — business/contact email monitored by the legal account operator. It will be public on the privacy page. Choose a business address, not a personal address.
-   - In wrangler.jsonc set the BRAND variable to the name you want shown; default is Catalog Studio. Set SIGNUPS_ENABLED to "true" when ready.
+   - In wrangler.jsonc set the BRAND variable to the name you want shown; default is Sourced Haul. Set SIGNUPS_ENABLED to "true" when ready.
    - Run `npx wrangler deploy` again.
 4. Open your exact workers.dev URL with /waitlist. Test it on your phone and private browser. Join using a disposable *authorized test email you control*, check /waitlist/admin with the admin export key, confirm exactly one row, try a duplicate, use the private removal link, then export again to confirm deletion. Test no consent and invalid email; confirm the privacy page shows correct contact. No signup needs to be manually emailed now.
 5. Use the workers.dev URL for waitlist promotion immediately if necessary, no new domain purchase.
