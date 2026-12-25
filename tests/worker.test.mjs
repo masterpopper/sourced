@@ -39,7 +39,7 @@ test('rate limit, configuration guard, source allowlist and CSV injection safety
  const csv=await (await call(e,'/waitlist/admin',{key:e.ADMIN_EXPORT_KEY})).text();assert.match(csv,/"'=weird@example.com","","direct"/);
  for(let i=0;i<19;i++){assert.equal((await call(e,'/waitlist/join',{email:'user'+i+'@example.com',consent:'yes'})).status,200)}
  assert.equal((await call(e,'/waitlist/join',{email:'last@example.com',consent:'yes'})).status,429);
- e.CONTACT_EMAIL='';assert.equal((await call(e,'/waitlist/join',{email:'test@example.com',consent:'yes'})).status,503);
+ e.SIGNUPS_ENABLED='false';assert.equal((await call(e,'/waitlist/join',{email:'test@example.com',consent:'yes'})).status,503);
 });
 
 test('email welcome, verified consent, admin dashboard, duplicate no-send and actual removal',async()=>{
@@ -71,4 +71,11 @@ test('email failure does not lose signup and missing storage is explicit',async(
   const unavailable=await call(e,'/waitlist/health');assert.equal(unavailable.status,503);assert.equal((await unavailable.json()).storage,'not_ready');
   assert.match(await (await call(e,'/waitlist/join',{email:'lost@example.com',consent:'yes'})).text(),/signup has not been saved/);
  }finally{globalThis.fetch=old}
+});
+
+test('defaults work with one email secret and shared D1',async()=>{
+ const e=env();delete e.RATE_SECRET;delete e.CONTACT_EMAIL;delete e.SIGNUPS_ENABLED;delete e.EMAIL_ENABLED;delete e.EMAIL_FROM;delete e.PUBLIC_BASE_URL;
+ e.RESEND_API_KEY='re_test_only_secret';const old=globalThis.fetch;let payload;
+ globalThis.fetch=async(url,opts)=>{payload=JSON.parse(opts.body);return Response.json({id:'mock-defaults'});};
+ try{const r=await call(e,'/waitlist/join',{email:'defaults@example.com',consent:'yes'});assert.equal(r.status,200);assert.match(await r.text(),/Check your inbox/);assert.match(payload.from,/hello@updates.sourcedhaul.com/);assert.ok(payload.text.includes('https://sourcedhaul.com/waitlist/confirm?'));assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,1);}finally{globalThis.fetch=old}
 });

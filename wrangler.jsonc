@@ -1,5 +1,5 @@
 {
-  "name": "seller-platform",
+  "name": "sourced",
   "main": "src/worker.mjs",
   "compatibility_date": "2026-12-25",
   "d1_databases": [
@@ -13,9 +13,9 @@
   "vars": {
     "BRAND": "Sourced Haul",
     "SIGNUPS_ENABLED": "true",
-    "EMAIL_ENABLED": "false",
-    "PUBLIC_BASE_URL": "https://sourcedhual.com",
-    "EMAIL_FROM": ""
+    "EMAIL_ENABLED": "true",
+    "PUBLIC_BASE_URL": "https://sourcedhaul.com",
+    "EMAIL_FROM": "hello@updates.sourcedhaul.com"
   },
   "triggers": {
     "crons": [
