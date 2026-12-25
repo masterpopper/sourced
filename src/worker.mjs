@@ -23,41 +23,126 @@ function home(e,msg='',source=''){
  const enabled=configured(e);return layout(e,'Join the waitlist | '+(e.BRAND||'Sourced Haul'),'<main><div class="wrap hero"><div><p class="kicker">For independent sellers</p><h1>One link.<br>Your entire shop.</h1><p class="lede">Turn product photos into a professional, shareable storefront. Spend less time sending pictures and prices, and more time selling.</p><div class="visual"><p class="kicker">What we’re building</p><h3>From camera roll to catalog.</h3><div class="preview"><div class="preview-top">YOUR STOREFRONT · EXAMPLE</div><div class="preview-grid"><div class="product"><div class="thumb">'+bag+'</div><b>Canvas tote</b><p>$15.50</p><small>Available</small></div><div class="product"><div class="thumb">'+watch+'</div><b>Classic watch</b><p>$42.00</p><small>Available</small></div></div></div><div class="copy">Your products. Your prices. Your link.</div><p class="small" style="color:#c4cede;margin:8px 0 0">Example of the upcoming catalog, using stock product photos. No actual products for sale.</p></div></div><div class="signup"><span class="badge">WAITLIST</span><h2 style="margin-top:15px">Get on the list.</h2><p class="muted">The app is not released yet. Join the waitlist to hear when it launches. No payment, no commitment.</p>'+(msg?'<p class="error" role="alert">'+esc(msg)+'</p>':'')+(!enabled?'<p class="notice">Signups will open once the waitlist is configured.</p>':'')+'<form action="/waitlist/join" method="post"><label class="field">Email address<input type="email" name="email" maxlength="254" required placeholder="you@example.com" autocomplete="email"></label><label class="field">What do you sell? (optional)<select name="seller_type"><option value="">Choose one</option>'+types.map(x=>'<option>'+x+'</option>').join('')+'</select></label><div class="trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div><input type="hidden" name="source" value="'+esc(source)+'"><label class="consent"><input name="consent" type="checkbox" value="yes" required><span>I agree to receive email updates about the launch of this product. I can remove my entry at any time. <a href="/waitlist/privacy">Privacy details</a>.</span></label><button class="btn" '+(!enabled?'disabled':'')+'>Join the waitlist</button></form><p class="small muted" style="margin:14px 0 0">Free and Premium plans are planned. Pricing and features will be announced closer to launch.</p></div></div><section class="strip"><div class="wrap steps"><div><div class="num">01 / ADD</div><h3>Upload a product photo</h3><p class="muted">AI helps draft the listing. Review it and set the price yourself.</p></div><div><div class="num">02 / PUBLISH</div><h3>Make it yours</h3><p class="muted">Choose a name and brand color for your shareable storefront.</p></div><div><div class="num">03 / SHARE</div><h3>Send one link</h3><p class="muted">Buyers browse your products and contact you to arrange a purchase.</p></div></div></section></main>');
 }
 const cleanSource=s=>typeof s==='string'&&/^[a-z0-9_-]{1,40}$/i.test(s)?s.toLowerCase():'direct';
-function privacy(e){return layout(e,'Privacy | '+(e.BRAND||'Sourced Haul'),'<main class="success"><h1>Your privacy.</h1><p>We collect your email, optional seller category, signup source, consent record and date so we can contact you about the launch. We use temporary, hashed rate-limit identifiers to protect the form against spam. We do not ask for a payment card or sell your contact information.</p><p>Your entry is stored in a private Cloudflare database. Access is restricted to the waitlist operator. The list is not public. We intend to remove waitlist entries no longer needed after launch, within 90 days of the launch decision, or earlier on request.</p><p>Use the personal removal link shown after joining to delete your entry. '+(emailOk(e.CONTACT_EMAIL)?'If you lose that link, contact <a href="mailto:'+esc(e.CONTACT_EMAIL)+'">'+esc(e.CONTACT_EMAIL)+'</a>.':'The operator will configure a contact email before signups open.')+'</p><a class="btn" href="/waitlist">Back to waitlist</a></main>')}
-function success(e,token){return layout(e,'You’re on the list','<main class="success"><span class="badge">WAITLIST</span><h1 style="margin-top:18px">Thanks for your interest.</h1><p>If your email was new, your signup has been saved. If it was already registered, you’re still on the list. The product is not yet available. We’ll update opted-in subscribers when the product launches.</p>'+(token?'<div class="notice"><strong>Save this private removal link.</strong><p style="margin:8px 0">If this is your first signup, this link lets you remove it without signing in. If you already joined, keep your original link.</p><a href="/waitlist/remove?token='+token+'">Remove my waitlist entry</a></div>':'<p class="small muted">If you already joined, use the removal link you originally received or contact the operator.</p>')+'<a class="btn" style="margin-top:18px" href="/waitlist">Return to homepage</a></main>')}
+function privacy(e){return layout(e,'Privacy | '+(e.BRAND||'Sourced Haul'),'<main class="success"><h1>Your privacy.</h1><p>We collect your email, optional seller category, signup source, consent record and date so we can contact you about the launch. We store confirmation and email-delivery status. When enabled, our email provider processes the email address to deliver confirmation and launch messages. We use temporary, hashed rate-limit identifiers to protect the form against spam. We do not ask for a payment card or sell your contact information.</p><p>Your entry is stored in a private Cloudflare database. Access is restricted to the waitlist operator. The list is not public. We intend to remove waitlist entries no longer needed after launch, within 90 days of the launch decision, or earlier on request.</p><p>Use the personal removal link shown after joining or in your confirmation email to delete your entry. Only confirmed email addresses will be used for launch announcements. '+(emailOk(e.CONTACT_EMAIL)?'If you lose that link, contact <a href="mailto:'+esc(e.CONTACT_EMAIL)+'">'+esc(e.CONTACT_EMAIL)+'</a>.':'The operator will configure a contact email before signups open.')+'</p><a class="btn" href="/waitlist">Back to waitlist</a></main>')}
+function page(e,title,body,status=200){return res(layout(e,title,'<main class="success">'+body+'<a class="btn" style="margin-top:18px" href="/waitlist">Back to waitlist</a></main>'),status)}
+function success(e,token,delivery,duplicate){
+ const head=duplicate?'You’re already on the waitlist.':'You’re on the waitlist!';
+ const emailNotice=delivery==='accepted'?'<p class="notice"><strong>Check your inbox.</strong> We sent a confirmation email. Confirm your email address using the link inside so we can contact you when Sourced Haul launches.</p>':delivery==='failed'||delivery==='rate_limited'?'<p class="notice">Your signup is saved, but we couldn’t send the confirmation email right now. Check again later or contact us.</p>':delivery==='sending'?'<p class="notice">Your signup is saved. A confirmation email is being processed.</p>':delivery==='already'?'<p class="notice">Use the confirmation email you previously received if you haven’t confirmed yet.</p>':'<p class="notice">Your signup is saved. Confirmation emails are not enabled right now.</p>';
+ return page(e,head,'<span class="badge">WAITLIST</span><h1 style="margin-top:18px">'+head+'</h1><p>Thanks for your interest in Sourced Haul. The product has not launched yet.</p>'+emailNotice+(token?'<div class="notice"><strong>Manage your signup</strong><p style="margin:8px 0">Save this private link to remove your information at any time.</p><a href="/waitlist/remove?token='+token+'">Remove my waitlist entry</a></div>':'<p class="small muted">Use your original removal link or the link in your email. If you need help, contact the waitlist operator.</p>'));
+}
 async function rate(req,e,key,max){const day=Math.floor(now()/86400),ip=req.headers.get('cf-connecting-ip')||'unknown';const id=await hash(e.RATE_SECRET+':'+day+':'+ip+':'+key);return query(e,'INSERT INTO rate_limits(key,count,expires_at) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 WHERE count<? RETURNING count',id,(day+2)*86400,max).first()}
+async function emailBudget(e){
+ const d=new Date(), day=d.toISOString().slice(0,10),month=day.slice(0,7);
+ const bump=(key,expires,max)=>query(e,'INSERT INTO rate_limits(key,count,expires_at) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 WHERE count<? RETURNING count',key,expires,max).first();
+ if(!await bump('email-day:'+day,now()+2*86400,90))return false;
+ return !!await bump('email-month:'+month,now()+35*86400,2800);
+}
 async function form(req){const n=Number(req.headers.get('content-length')||0);if(n>7000)throw Error('Request too large');if(!(req.headers.get('content-type')||'').includes('application/x-www-form-urlencoded'))throw Error('Invalid form');const s=await req.text();if(s.length>7000)throw Error('Request too large');return new URLSearchParams(s)}
 const csvField=x=>'"'+String(x??'').replace(/^([=+\-@\t\r\n])/,"'$1").replace(/"/g,'""')+'"';
+const validToken=t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t);
+function emailReady(e){try{const base=new URL(e.PUBLIC_BASE_URL);return e.EMAIL_ENABLED==='true'&&typeof e.RESEND_API_KEY==='string'&&e.RESEND_API_KEY.length>10&&emailOk(e.EMAIL_FROM)&&base.protocol==='https:'&&base.pathname==='/'&&!base.search&&!base.hash&&!base.username&&!base.password}catch{return false}}
+async function databaseReady(e){
+ if(!e.DB?.prepare)return false;
+ try{await query(e,'SELECT w.email,d.status FROM waitlist w LEFT JOIN waitlist_delivery d ON d.email=w.email LIMIT 0').all();await query(e,'SELECT key FROM rate_limits LIMIT 0').all();return true}
+ catch{return false}
+}
+function sameOrigin(req,u){
+ const origin=req.headers.get('origin');if(origin)return origin===u.origin;
+ const ref=req.headers.get('referer');if(ref){try{return new URL(ref).origin===u.origin}catch{return false}}
+ // Some same-origin native POST navigations omit Origin and Referer.
+ return req.headers.get('sec-fetch-site')==='same-origin';
+}
+async function sendWelcome(e,email){
+ if(!emailReady(e))return 'disabled';
+ // One welcome email per address. A later subscriber may retry a failed send
+ // after 24 hours. The original browser removal token is never replaced.
+ const confirm=rand(),remove=rand(),attempt=now();
+ const claim=await query(e,`INSERT INTO waitlist_delivery(email,confirmation_hash,removal_hash,status,attempted_at) VALUES(?,?,?,?,?)
+  ON CONFLICT(email) DO UPDATE SET confirmation_hash=excluded.confirmation_hash,removal_hash=excluded.removal_hash,status='sending',attempted_at=excluded.attempted_at
+  WHERE waitlist_delivery.status IN ('failed','rate_limited','sending') AND waitlist_delivery.attempted_at<? AND waitlist_delivery.confirmed_at IS NULL RETURNING email`,email,await hash(confirm),await hash(remove),'sending',attempt,attempt-86400).first();
+ if(!claim)return 'already';
+ const update=(status,provider=null)=>query(e,'UPDATE waitlist_delivery SET status=?,sent_at=?,provider_id=? WHERE email=? AND attempted_at=?',status,status==='accepted'?now():null,provider,email,attempt).run();
+ if(!await emailBudget(e)){await update('rate_limited');return 'rate_limited'}
+ const base=new URL(e.PUBLIC_BASE_URL).origin;
+ const confirmUrl=base+'/waitlist/confirm?token='+confirm,removeUrl=base+'/waitlist/remove?token='+remove;
+ const name=e.BRAND||'Sourced Haul';
+ try{
+  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+e.RESEND_API_KEY,'content-type':'application/json','idempotency-key':'waitlist-welcome/'+await hash(confirm)},body:JSON.stringify({
+   from:name+' <'+e.EMAIL_FROM+'>',to:[email],reply_to:e.CONTACT_EMAIL,subject:'Thanks for joining the '+name+' waitlist!',
+   text:'Thanks for joining the '+name+' waitlist! We are building a simple way for independent sellers to manage products and share a storefront. Confirm your email address below, and we will email you when the product is released. No payment required.\n\nConfirm your email: '+confirmUrl+'\n\nIf you did not sign up or want to remove your information: '+removeUrl+'\n\n'+name+' — '+base,
+   html:'<div style="font-family:Arial,sans-serif;max-width:540px;margin:auto;color:#151e31"><h2>Thanks for joining the '+esc(name)+' waitlist!</h2><p>We’re building a simple way for independent sellers to manage products and share a storefront. Confirm your email address, and we’ll email you when the product is released. No payment required.</p><p><a style="background:#203bb4;color:white;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block" href="'+esc(confirmUrl)+'">Confirm my email</a></p><p>If you did not sign up or want to remove your information, <a href="'+esc(removeUrl)+'">remove your waitlist entry</a>.</p><p>'+esc(name)+' · '+esc(base)+'</p></div>'
+  }),signal:AbortSignal.timeout(8000)});
+  if(!response.ok){await update('failed');return 'failed'}
+  const result=await response.json();if(typeof result.id!=='string'||!result.id){await update('failed');return 'failed'}
+  await update('accepted',result.id);return 'accepted';
+ }catch{await update('failed');return 'failed'}
+}
+async function findRemoval(e,token){
+ if(!validToken(token))return null;
+ const h=await hash(token);
+ return query(e,'SELECT w.email FROM waitlist w LEFT JOIN waitlist_delivery d ON d.email=w.email WHERE w.removal_hash=? OR d.removal_hash=?',h,h).first()
+}
+function invalidLink(e){return page(e,'Link invalid or expired','<h1>Link not found.</h1><p>This private link is invalid or the entry has already been removed. No information was deleted by this request.</p>',404)}
+function adminHome(e,msg=''){return page(e,'Waitlist admin','<h1>Waitlist admin</h1><p>Owner only. Review your private signup records or export them.</p>'+(msg?'<p class="error" role="alert">'+esc(msg)+'</p>':'')+'<form method="post" action="/waitlist/admin"><label class="field">Admin export key<input name="key" type="password" autocomplete="current-password" required></label><button class="btn" name="action" value="dashboard">Open dashboard</button><button class="btn" style="margin-top:12px" name="action" value="export">Export CSV</button></form>')}
+async function adminDashboard(e){
+ const totals=await query(e,`SELECT COUNT(*) AS total, SUM(CASE WHEN d.confirmed_at IS NOT NULL THEN 1 ELSE 0 END) AS confirmed, SUM(CASE WHEN d.status='accepted' THEN 1 ELSE 0 END) AS sent,SUM(CASE WHEN d.status IN ('failed','rate_limited') THEN 1 ELSE 0 END) AS failed FROM waitlist w LEFT JOIN waitlist_delivery d ON d.email=w.email`).first();
+ const rows=(await query(e,`SELECT w.email,w.seller_type,w.source,w.joined_at,d.status,d.confirmed_at FROM waitlist w LEFT JOIN waitlist_delivery d ON d.email=w.email ORDER BY w.joined_at DESC LIMIT 20`).all()).results;
+ return page(e,'Waitlist dashboard','<h1>Waitlist dashboard</h1><p class="notice">Database connected. '+(emailReady(e)?'Confirmation email enabled.':'Confirmation email disabled or not configured.')+'</p><h3>Signups: '+(totals.total||0)+'</h3><p>Verified email addresses: '+(totals.confirmed||0)+' · Emails accepted by provider: '+(totals.sent||0)+' · Failed or capped: '+(totals.failed||0)+'</p><h3>Recent signups</h3>'+(rows.length?rows.map(x=>'<div style="border-top:1px solid #dfe5ee;padding:12px 0;overflow-wrap:anywhere"><strong>'+esc(x.email)+'</strong><div class="small muted">'+esc(x.seller_type||'Unspecified')+' · '+esc(x.source)+' · '+esc(x.confirmed_at?'Confirmed':x.status||'Email not sent')+' · '+esc(new Date(x.joined_at*1000).toISOString().slice(0,10))+'</div></div>').join(''):'<p>No signups recorded yet.</p>')+'<p><a href="/waitlist/admin">Return to admin login / export CSV</a></p>')
+}
 export default {
  async fetch(req,e){
   const u=new URL(req.url),p=u.pathname.replace(/\/$/,'')||'/',m=req.method;
   if((m==='GET'||m==='HEAD')&&Object.hasOwn(brandIcons,p)){const asset=brandIcons[p];return new Response(m==='HEAD'?null:Uint8Array.from(atob(asset.base64),c=>c.charCodeAt(0)),{headers:{'content-type':asset.mime,'cache-control':'public, max-age=86400','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})}
-  if(m==='POST'&&req.headers.get('origin')!==u.origin)return res(layout(e,'Request blocked','<main class="success"><h1>Request blocked.</h1><p>Open the waitlist directly and try again.</p></main>'),403);
+  if(m==='POST'&&!sameOrigin(req,u))return page(e,'Request blocked','<h1>Request blocked.</h1><p>For security, open the waitlist directly on its website and try again. No change was made.</p>',403);
   try{
-   if(m==='GET'&&(p==='/'||p==='/waitlist'))return res(home(e,'',cleanSource(u.searchParams.get('utm_source'))));
+   if(m==='GET'&&p==='/waitlist/health'){
+    const db=await databaseReady(e),ready=db&&configured(e);
+    return new Response(JSON.stringify({ready,storage:db?'ready':'not_ready',signups:configured(e)?'enabled':'not_configured',email:emailReady(e)?'configured':'disabled_or_not_configured'}),{status:ready?200:503,headers:{...security,'content-type':'application/json; charset=utf-8'}});
+   }
+   if(m==='GET'&&(p==='/'||p==='/waitlist')){
+    const source=cleanSource(u.searchParams.get('utm_source'));
+    if(configured(e)&&!await databaseReady(e))return res(home({...e,SIGNUPS_ENABLED:'false'},'Signups are temporarily unavailable. Please try again shortly.',source),503);
+    return res(home(e,'',source));
+   }
    if(m==='GET'&&p==='/waitlist/privacy')return res(privacy(e));
    if(m==='POST'&&p==='/waitlist/join'){
-    if(!configured(e))return res(home(e,'Signups are not open yet.'),503);
-    const f=await form(req);if(f.get('website'))return res(success(e,rand()));
+    if(!configured(e))return page(e,'Waitlist unavailable','<h1>Signups are not open.</h1><p>No information has been saved. Please try again when the waitlist opens.</p>',503);
+    if(!await databaseReady(e))return page(e,'Waitlist unavailable','<h1>We couldn’t save your signup.</h1><p>The database is not ready. Your signup has not been saved. Please try again shortly.</p>',503);
+    const f=await form(req);if(f.get('website'))return page(e,'Invalid signup','<h1>We couldn’t save your signup.</h1><p>Please use the waitlist form directly.</p>',400);
     if(!await rate(req,e,'join',20))return res(home(e,'Too many requests. Please try again tomorrow.'),429);
     const email=(f.get('email')||'').trim().toLowerCase();if(!emailOk(email)||f.get('consent')!=='yes')return res(home(e,'Please enter a valid email and confirm consent.',cleanSource(f.get('source'))),400);
     const seller=types.includes(f.get('seller_type'))?f.get('seller_type'):'';
-    const token=rand();const inserted=await query(e,"INSERT INTO waitlist (email,seller_type,source,joined_at,consent_version,removal_hash) VALUES (?,?,?,?,?,?) ON CONFLICT(email) DO NOTHING RETURNING email",email,seller,cleanSource(f.get('source')),now(),'launch-waitlist-v1',await hash(token)).first();
-    return res(success(e,token));
+    const token=rand();const inserted=await query(e,"INSERT INTO waitlist (email,seller_type,source,joined_at,consent_version,removal_hash) VALUES (?,?,?,?,?,?) ON CONFLICT(email) DO NOTHING RETURNING email",email,seller,cleanSource(f.get('source')),now(),'launch-waitlist-v2',await hash(token)).first();
+    const saved=await query(e,'SELECT email FROM waitlist WHERE email=?',email).first();
+    if(!saved)return page(e,'Waitlist unavailable','<h1>We couldn’t verify your signup.</h1><p>Please try again later. No successful signup was confirmed.</p>',503);
+    let delivery='disabled';try{delivery=await sendWelcome(e,email)}catch{delivery='failed'}
+    return success(e,inserted?token:null,delivery,!inserted);
    }
    if(p==='/waitlist/remove'){
-    if(m==='GET'){const token=u.searchParams.get('token')||'';return res(layout(e,'Remove entry','<main class="success"><h1>Remove your entry?</h1><p>Confirm below to remove the waitlist signup associated with your private link.</p><form method="post" action="/waitlist/remove"><input type="hidden" name="token" value="'+esc(token)+'"><button class="btn">Remove my signup</button></form></main>'))}
-    if(m==='POST'){const f=await form(req),token=f.get('token')||'';if(/^[a-f0-9]{64}$/.test(token))await query(e,'DELETE FROM waitlist WHERE removal_hash=?',await hash(token)).run();return res(layout(e,'Removed','<main class="success"><h1>Request completed.</h1><p>If the link matched an entry, it is now deleted.</p><a href="/waitlist">Return to waitlist</a></main>'))}
+    if(m==='GET'){const token=u.searchParams.get('token')||'';if(!await findRemoval(e,token))return invalidLink(e);return page(e,'Remove entry','<h1>Remove your information?</h1><p>This permanently deletes your waitlist entry and its email confirmation record. You will not receive launch updates for this entry.</p><form method="post" action="/waitlist/remove"><input type="hidden" name="token" value="'+esc(token)+'"><button class="btn">Yes, remove my information</button></form>')}
+    if(m==='POST'){const f=await form(req),token=f.get('token')||'';if(!validToken(token))return invalidLink(e);const h=await hash(token);const deleted=await query(e,'DELETE FROM waitlist WHERE removal_hash=? OR email IN (SELECT email FROM waitlist_delivery WHERE removal_hash=?) RETURNING email',h,h).first();
+     if(!deleted)return invalidLink(e);
+     // D1 enforces the foreign key; verify both records are absent.
+     const left=await query(e,'SELECT email FROM waitlist WHERE email=?',deleted.email).first(),related=await query(e,'SELECT email FROM waitlist_delivery WHERE email=?',deleted.email).first();
+     if(left||related)return page(e,'Deletion incomplete','<h1>We couldn’t verify removal.</h1><p>Please contact the waitlist operator.</p>',503);
+     return page(e,'Removed','<h1>Your information has been deleted.</h1><p>Your waitlist entry and associated email confirmation record are removed from our database. You won’t receive future launch updates from this entry.</p>');
+    }
    }
-   if(m==='GET'&&p==='/waitlist/admin')return res(layout(e,'Owner export','<main class="success"><h1>Waitlist admin</h1><p>Owner only. Download your private signup records.</p><form method="post" action="/waitlist/admin"><label class="field">Admin export key<input name="key" type="password" autocomplete="current-password" required></label><button class="btn">Export CSV</button></form></main>'));
+   if(p==='/waitlist/confirm'){
+    if(m==='GET'){const token=u.searchParams.get('token')||'';if(!validToken(token)||!await query(e,'SELECT email FROM waitlist_delivery WHERE confirmation_hash=?',await hash(token)).first())return invalidLink(e);return page(e,'Confirm email','<h1>Confirm your email.</h1><p>Confirm to receive the Sourced Haul launch announcement.</p><form action="/waitlist/confirm" method="post"><input type="hidden" name="token" value="'+esc(token)+'"><button class="btn">Confirm my email</button></form>')}
+    if(m==='POST'){const f=await form(req),token=f.get('token')||'';if(!validToken(token))return invalidLink(e);const verified=await query(e,'UPDATE waitlist_delivery SET confirmed_at=COALESCE(confirmed_at,?) WHERE confirmation_hash=? RETURNING email',now(),await hash(token)).first();if(!verified)return invalidLink(e);return page(e,'Email confirmed','<h1>Email confirmed!</h1><p>Thanks for joining. We’ll email you when Sourced Haul is released.</p>')}
+   }
+   if(m==='GET'&&p==='/waitlist/admin')return adminHome(e);
    if(m==='POST'&&p==='/waitlist/admin'){
-    const f=await form(req);if(!e.ADMIN_EXPORT_KEY||e.ADMIN_EXPORT_KEY.length<32||!e.RATE_SECRET||!await rate(req,e,'admin',10)||!same(f.get('key'),e.ADMIN_EXPORT_KEY))return res('Access denied',403);
-    const {results}=await query(e,'SELECT email,seller_type,source,joined_at,consent_version FROM waitlist ORDER BY joined_at').all();
-    const csv=['email,seller_type,source,joined_at_utc,consent_version',...results.map(x=>[x.email,x.seller_type,x.source,new Date(x.joined_at*1000).toISOString(),x.consent_version].map(csvField).join(','))].join('\r\n');
+    const f=await form(req);if(!e.ADMIN_EXPORT_KEY||e.ADMIN_EXPORT_KEY.length<32||!e.RATE_SECRET||!await rate(req,e,'admin',10)||!same(f.get('key'),e.ADMIN_EXPORT_KEY))return res(adminHome(e,'Access denied.').body,403);
+    if(!await databaseReady(e))return page(e,'Database unavailable','<h1>Database is not ready.</h1><p>Check the Worker DB binding and apply the migrations.</p>',503);
+    if(f.get('action')==='dashboard')return adminDashboard(e);
+    const {results}=await query(e,'SELECT w.email,w.seller_type,w.source,w.joined_at,w.consent_version,d.status,d.confirmed_at FROM waitlist w LEFT JOIN waitlist_delivery d ON d.email=w.email ORDER BY w.joined_at').all();
+    const csv=['email,seller_type,source,joined_at_utc,consent_version,email_status,confirmed_at_utc',...results.map(x=>[x.email,x.seller_type,x.source,new Date(x.joined_at*1000).toISOString(),x.consent_version,x.status||'not_sent',x.confirmed_at?new Date(x.confirmed_at*1000).toISOString():''].map(csvField).join(','))].join('\r\n');
     return new Response(csv,{headers:{...security,'content-type':'text/csv; charset=utf-8','content-disposition':'attachment; filename="waitlist.csv"'}});
    }
-   return res(layout(e,'Not found','<main class="success"><h1>Not found.</h1><a href="/waitlist">Return to waitlist</a></main>'),404);
-  }catch(err){return res(home(e,'Unable to complete the request. Please try again later.'),503)}
+   return page(e,'Not found','<h1>Not found.</h1>',404);
+  }catch{console.error('waitlist request failed',p,m);return page(e,'Request unsuccessful','<h1>We couldn’t complete your request.</h1><p>No success was confirmed. Please try again or contact the waitlist operator.</p>',503)}
  },
  async scheduled(event,e,ctx){ctx.waitUntil(query(e,'DELETE FROM rate_limits WHERE expires_at<?',now()).run())}
 };

@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import worker from '../src/worker.mjs';
 function env(){
- const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../migrations/0001_catalog.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0002_waitlist.sql',import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../migrations/0001_catalog.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0002_waitlist.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0003_waitlist_email.sql',import.meta.url),'utf8'));
  return {db,DB:{prepare(sql){return {bind(...v){const s=db.prepare(sql);return {async first(){return s.get(...v)||null},async all(){return {results:s.all(...v)}},async run(){return s.run(...v)}}}}}},BRAND:'Sourced Haul',SIGNUPS_ENABLED:'true',CONTACT_EMAIL:'pilot@example.com',RATE_SECRET:'r'.repeat(40),ADMIN_EXPORT_KEY:'k'.repeat(40)}
 }
 const origin='https://waitlist.test';
@@ -15,8 +15,8 @@ test('waitlist page, consent, persistent unique signup, private admin export and
  let r=await call(e,'/waitlist/join',{email:'buyer@example.com'});assert.equal(r.status,400);
  r=await call(e,'/waitlist/join',{email:'BUYER@example.com',seller_type:'Reseller',consent:'yes',source:'instagram'});assert.equal(r.status,200);const html=await r.text();const token=html.match(/remove\?token=([a-f0-9]{64})/)[1];
  assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,1);
- r=await call(e,'/waitlist/join',{email:'buyer@example.com',consent:'yes',source:'reddit'});assert.equal(r.status,200);assert.match(await r.text(),/remove\?token=[a-f0-9]{64}/);assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,1);
- assert.equal((await call(e,'/waitlist/join',{email:'fake@example.com',consent:'yes',website:'bot'})).status,200);assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,1);
+ r=await call(e,'/waitlist/join',{email:'buyer@example.com',consent:'yes',source:'reddit'});assert.equal(r.status,200);assert.match(await r.text(),/already on the waitlist/);assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,1);
+ assert.equal((await call(e,'/waitlist/join',{email:'fake@example.com',consent:'yes',website:'bot'})).status,400);assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,1);
  assert.equal((await call(e,'/waitlist/admin',{key:'wrong'})).status,403);
  r=await call(e,'/waitlist/admin',{key:e.ADMIN_EXPORT_KEY});assert.equal(r.status,200);const csv=await r.text();assert.match(csv,/"buyer@example.com","Reseller","instagram"/);assert.ok(!csv.includes(token));
  r=await call(e,'/waitlist/remove?token='+token);assert.equal(r.status,200);assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,1);
@@ -40,4 +40,35 @@ test('rate limit, configuration guard, source allowlist and CSV injection safety
  for(let i=0;i<19;i++){assert.equal((await call(e,'/waitlist/join',{email:'user'+i+'@example.com',consent:'yes'})).status,200)}
  assert.equal((await call(e,'/waitlist/join',{email:'last@example.com',consent:'yes'})).status,429);
  e.CONTACT_EMAIL='';assert.equal((await call(e,'/waitlist/join',{email:'test@example.com',consent:'yes'})).status,503);
+});
+
+test('email welcome, verified consent, admin dashboard, duplicate no-send and actual removal',async()=>{
+ const e=env();Object.assign(e,{EMAIL_ENABLED:'true',RESEND_API_KEY:'re_test_abcdefgh',EMAIL_FROM:'hello@mailer.example.com',PUBLIC_BASE_URL:'https://waitlist.test'});
+ const original=globalThis.fetch;const sent=[];
+ globalThis.fetch=async(url,opts)=>{assert.equal(url,'https://api.resend.com/emails');assert.ok(opts.headers['idempotency-key']);sent.push(JSON.parse(opts.body));return Response.json({id:'accepted-message-id'})};
+ try{
+  const signup=await call(e,'/waitlist/join',{email:'person@example.com',seller_type:'Reseller',consent:'yes',source:'facebook'});assert.equal(signup.status,200);const html=await signup.text();assert.match(html,/You’re on the waitlist!/);assert.match(html,/Check your inbox/);
+  assert.equal(sent.length,1);assert.match(sent[0].subject,/Thanks for joining/);assert.equal(e.db.prepare('SELECT status FROM waitlist_delivery').get().status,'accepted');
+  assert.equal((await call(e,'/waitlist/join',{email:'person@example.com',consent:'yes'})).status,200);assert.equal(sent.length,1);
+  const c=sent[0].text.match(/confirm\?token=([a-f0-9]{64})/)[1];const rm=sent[0].text.match(/remove\?token=([a-f0-9]{64})/)[1];
+  assert.match(await (await call(e,'/waitlist/confirm?token='+c)).text(),/Confirm your email/);assert.equal(e.db.prepare('SELECT confirmed_at FROM waitlist_delivery').get().confirmed_at,null);
+  assert.match(await (await call(e,'/waitlist/confirm',{token:c})).text(),/Email confirmed!/);assert.ok(e.db.prepare('SELECT confirmed_at FROM waitlist_delivery').get().confirmed_at);
+  const dashboard=await call(e,'/waitlist/admin',{key:e.ADMIN_EXPORT_KEY,action:'dashboard'});assert.match(await dashboard.text(),/Signups: 1/);
+  const removal=await call(e,'/waitlist/remove?token='+rm);assert.match(await removal.text(),/Remove your information/);
+  assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,1);
+  const deleted=await call(e,'/waitlist/remove',{token:rm});assert.match(await deleted.text(),/Your information has been deleted/);
+  assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,0);assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist_delivery').get().n,0);
+  assert.equal((await call(e,'/waitlist/remove',{token:rm})).status,404);
+ }finally{globalThis.fetch=original}
+});
+test('email failure does not lose signup and missing storage is explicit',async()=>{
+ const e=env();Object.assign(e,{EMAIL_ENABLED:'true',RESEND_API_KEY:'re_test_abcdefgh',EMAIL_FROM:'hello@mailer.example.com',PUBLIC_BASE_URL:'https://waitlist.test'});
+ const old=globalThis.fetch;globalThis.fetch=async()=>new Response('not accepted',{status:403});
+ try{
+  const r=await call(e,'/waitlist/join',{email:'valid@example.com',consent:'yes'});assert.equal(r.status,200);assert.match(await r.text(),/signup is saved, but we couldn’t send/);assert.equal(e.db.prepare('SELECT COUNT(*) n FROM waitlist').get().n,1);assert.equal(e.db.prepare('SELECT status FROM waitlist_delivery').get().status,'failed');
+  assert.equal((await call(e,'/waitlist/health')).status,200);
+  delete e.DB;
+  const unavailable=await call(e,'/waitlist/health');assert.equal(unavailable.status,503);assert.equal((await unavailable.json()).storage,'not_ready');
+  assert.match(await (await call(e,'/waitlist/join',{email:'lost@example.com',consent:'yes'})).text(),/signup has not been saved/);
+ }finally{globalThis.fetch=old}
 });
