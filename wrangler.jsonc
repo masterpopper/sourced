@@ -28,7 +28,7 @@
     "AI_DAILY_GLOBAL": "30",
     "BRAND": "Sourced Haul",
     "SIGNUPS_ENABLED": "true",
-    "APP_LAUNCHED": "false",
+    "APP_LAUNCHED": "true",
     "EMAIL_ENABLED": "true",
     "PUBLIC_BASE_URL": "https://sourcedhaul.com",
     "EMAIL_FROM": "hello@updates.sourcedhaul.com",
