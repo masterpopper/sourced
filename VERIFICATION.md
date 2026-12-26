@@ -1,7 +1,7 @@
-# Verification record — December 26, 2026
-- All 25 local integration tests pass against isolated SQLite D1-compatible SQL and mocked Resend/AI/Stripe; no real provider action.
-- Optional host-routing feature: exact configured main origin, safe www apex redirect, first-level tenant slug validation/reserved-name blocking, flag OFF by default, legacy paths and product links retained with temporary 302 (no-store) only after activation.
-- Test isolated two published tenant hosts: correct product lists/contacts; own public images and logos; cross-tenant products/photos/logos blocked, including with other owner's cookie; drafts/unpublished/missing/nested/unknown/reserved and forged host requests blocked; tenant login/account/billing/webhook/admin/waitlist/mutations blocked; root API/health/waitlist and main account flow unaffected. Old reserved slug retains path-only compatibility.
-- Host-only 30-day cookie retains Secure, HttpOnly and SameSite=Lax; server auth on main origin; logout revocation verified.
-- Previous contact/appearance/logo/AI/tier billing tests remain passing. Free 3, Plus 100, Pro 300 working configurable limits; real Stripe setup/billing disabled. No new database migrations; existing waitlist source and prior migration files unchanged.
-- No DNS, domain, Worker route, production app or database changes performed; local JS syntax verified. Browser harness cannot run with missing Chromium binary. Actual Cloudflare proxy, route, TLS and real two-store browser QA outstanding.
+# v1.8 verification
+
+30 automated integration tests pass against isolated SQLite/D1-compatible SQL and mocked external providers. Tests cover older waitlist and catalog data, passwordless accounts, tenant isolation, independent styles, logo storage, 30-day sessions, Stripe webhooks and payment-mode checks, optional prices, thumbnail selection, 2/5/8 gallery limits, retained images on downgrade, photo cleanup and custom domain capacity, ownership routing and removal, sold-item hiding, private duplication and paid-account deletion.
+
+JS syntax checked. The mobile browser test script is updated for two photos, selectable cover, optional price, back navigation, custom confirmation and responsive width. The cloud execution computer's Chromium executable is absent and the managed browser cannot reach its local test server; actual phone-browser execution is not verified. Please perform the short live phone test in README.
+
+No live Stripe payments, Cloudflare custom hostname provisioning, database migrations or DNS changes were performed for this release on the user's computer. Upload/deploy after applying the two additive SQL migrations. Custom domain setup is required before that feature works. The app does not call AI.

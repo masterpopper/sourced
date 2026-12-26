@@ -4,10 +4,10 @@ import { DatabaseSync } from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import worker from '../src/worker.mjs';
 function bindings(){
- const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../migrations/0001_catalog.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0002_waitlist.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0003_waitlist_email.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0004_release.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0005_storefront_appearance.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0006_storefront_logos.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0007_contact_methods_and_style.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0008_subscription_tiers.sql',import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../migrations/0001_catalog.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0002_waitlist.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0003_waitlist_email.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0004_release.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0005_storefront_appearance.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0006_storefront_logos.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0007_contact_methods_and_style.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0008_subscription_tiers.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0009_product_gallery.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0010_custom_domains.sql',import.meta.url),'utf8'));
  const objects=new Map();
  const DB={prepare(sql){return {bind(...v){const st=db.prepare(sql);return {first:async()=>st.get(...v.map(x=>x instanceof ArrayBuffer?new Uint8Array(x):x))||null,all:async()=>({results:st.all(...v)}),run:async()=>st.run(...v.map(x=>x instanceof ArrayBuffer?new Uint8Array(x):x))}}}},async batch(xs){db.exec('BEGIN');try{const out=[];for(const x of xs)out.push(await x.run());db.exec('COMMIT');return out}catch(e){db.exec('ROLLBACK');throw e}}};
- return {DB,db,objects,APP_CANONICAL_ORIGIN:'https://catalog.test',PHOTOS:{async put(k,v){objects.set(k,v)},async get(k){return objects.has(k)?{body:objects.get(k)}:null},async delete(k){objects.delete(k)}},AI:{async run(model,args){assert.equal(model,'@cf/moondream/moondream3.1-9B-A2B');assert.ok(args.image);return {answer:'{"title":"Canvas bag","category":"Bags","description":"A fabric bag with handles."}'}}},ASSETS:{fetch:async()=>new Response('asset')},EMAIL_FROM:'hello@updates.sourcedhaul.com',RESEND_API_KEY:'re_test_only_not_real',AUTH_DAILY_GLOBAL:'75',APP_LAUNCHED:'true',REGISTRATION_ENABLED:'true',INVITE_CODE:'pilot',BILLING_ENABLED:'false',AI_DAILY_GLOBAL:'100'}
+ return {DB,db,objects,APP_CANONICAL_ORIGIN:'https://catalog.test',PHOTOS:{async put(k,v){objects.set(k,v)},async get(k){return objects.has(k)?{body:objects.get(k)}:null},async delete(k){objects.delete(k)}},AI:{async run(model,args){assert.equal(model,'@cf/moondream/moondream3.1-9B-A2B');assert.ok(args.image);return {answer:'{"title":"Canvas bag","category":"Bags","description":"A fabric bag with handles."}'}}},ASSETS:{fetch:async()=>new Response('asset')},EMAIL_FROM:'hello@updates.sourcedhaul.com',RESEND_API_KEY:'re_test_only_not_real',AUTH_DAILY_GLOBAL:'75',APP_LAUNCHED:'true',REGISTRATION_ENABLED:'true',INVITE_CODE:'pilot',BILLING_ENABLED:'false',PLUS_PRODUCT_LIMIT:'100',PRO_PRODUCT_LIMIT:'300'}
 }
 let origin='https://catalog.test';
 const call=async(e,path,method='GET',body,cookie,headers={})=>worker.fetch(new Request(origin+path,{method,headers:{origin,...(body?{'content-type':'application/json'}:{}),...(cookie?{cookie}:{}),...headers},body:body?JSON.stringify(body):undefined}),e);
@@ -17,7 +17,7 @@ let n=0;
 const codes=new Map();
 function mockAuth(){const original=globalThis.fetch;globalThis.fetch=async(url,options)=>{assert.equal(String(url),'https://api.resend.com/emails');const d=JSON.parse(options.body);codes.set(d.to[0],d.text.match(/\b\d{8}\b/)[0]);return Response.json({id:'email-test'})};return ()=>globalThis.fetch=original;}
 async function signin(e,email){await json(await call(e,'/api/auth/code','POST',{email,name:email.startsWith('a@')?'Alpha':'Beta'}));const r=await call(e,'/api/auth/verify','POST',{email,code:codes.get(email)});await json(r);return r.headers.get('set-cookie').split(';')[0]}
-test('real SQL, account isolation, catalog, AI limits, images, sign-out, downgrade and billing off',async()=>{
+test('real SQL, account isolation, catalog, AI disabled, images, sign-out, downgrade and billing off',async()=>{
  const e=bindings(),restore=mockAuth();
  try{
  e.REGISTRATION_ENABLED='false';
@@ -37,15 +37,14 @@ test('real SQL, account isolation, catalog, AI limits, images, sign-out, downgra
  assert.equal(result.products.length,1);assert.equal(result.products[0].price_cents,1234);assert.equal(result.shop.contact,'shop@test.com');assert.equal(result.shop.email,undefined);
  assert.equal((await call(e,'/api/photo/'+item.id)).status,200);
  await json(await call(e,'/api/products/'+item.id,'PUT',{...result.products[0],status:'sold'},a));
- assert.equal((await json(await call(e,'/api/catalog/alpha-shop'))).products[0].status,'sold');
- assert.equal((await call(e,'/api/photo/'+item.id)).status,200);
- for(let i=0;i<5;i++)assert.equal((await json(await call(e,'/api/ai/draft','POST',{photo,notes:'Bag'},a))).title,'Canvas bag');
- assert.equal((await call(e,'/api/ai/draft','POST',{photo},a)).status,429);
+ assert.equal((await json(await call(e,'/api/catalog/alpha-shop'))).products.length,0);assert.equal((await call(e,'/api/photo/'+item.id)).status,404);
+ assert.equal((await call(e,'/api/photo/'+item.id,'GET',undefined,a)).status,200);
+ assert.equal((await call(e,'/api/ai/draft','POST',{photo,notes:'Bag'},a)).status,404);
  for(let i=0;i<2;i++)await json(await call(e,'/api/products','POST',{title:'Test '+i,price_cents:100,status:'available'},a));
  assert.equal((await call(e,'/api/products','POST',{title:'Fourth',price_cents:100,status:'available'},a)).status,409);
  e.db.prepare("UPDATE users SET pro=1,pro_until=? WHERE email='a@test.com'").run(Math.floor(Date.now()/1000)+1000);
  await json(await call(e,'/api/products','POST',{title:'Fourth',price_cents:100,status:'available'},a));
- assert.equal((await json(await call(e,'/api/catalog/alpha-shop'))).products.length,4);
+ assert.equal((await json(await call(e,'/api/catalog/alpha-shop'))).products.length,3);
  e.db.prepare("UPDATE users SET pro_until=0 WHERE email='a@test.com'").run();
  assert.equal((await json(await call(e,'/api/catalog/alpha-shop'))).products.length,3);
  assert.equal((await json(await call(e,'/api/me','GET',undefined,a))).products.length,4);
@@ -120,7 +119,7 @@ test('each shop owns its URL and persists its independent theme, layout and typo
 });
 test('health reports configuration without secrets; launch gate protects production waitlist',async()=>{
  const e=bindings();e.APP_LAUNCHED='false';
- const result=await json(await call(e,'/api/health'));assert.deepEqual(result,{storage:'ready',email:'configured',ai:'configured',registration:true,launched:false,billing:false,stripe_configured:false,pilot:false});
+ const result=await json(await call(e,'/api/health'));assert.deepEqual(result,{storage:'ready',email:'configured',ai:'off',registration:true,launched:false,billing:false,stripe_configured:false,pilot:false,custom_domains:'not_configured',custom_domain_capacity_reached:false});
  assert.equal((await call(e,'/api/auth/code','POST',{email:'nobody@test.com'})).status,404);
  assert.equal((await call(e,'/api/me')).status,404);
  assert.equal((await call(e,'/waitlist/health')).status,200);
@@ -374,4 +373,144 @@ test('flag-gated seller subdomains isolate public products, logos, photos and al
  assert.equal((await requestHost('beta-shop.catalog.test')).status,404);assert.equal((await requestHost('beta-shop.catalog.test','/api/logo/beta-shop','GET',undefined,b)).status,404);assert.equal((await requestHost('beta-shop.catalog.test','/style.css')).status,404);
  e.STOREFRONT_SUBDOMAINS_ENABLED='false';assert.equal((await call(e,'/s/updates')).status,200);assert.equal((await requestHost('beta-shop.catalog.test')).status,404);
  }finally{restore()}
+});
+
+test('gallery caps, chosen cover, safe downgrade, optional price, and isolated photos',async()=>{
+ const e=bindings(),restore=mockAuth();delete e.PHOTOS;e.STOREFRONT_SUBDOMAINS_ENABLED='true';
+ try{
+  const a=await signin(e,'a@test.com'),b=await signin(e,'b@test.com');
+  const uid=e.db.prepare("SELECT id FROM users WHERE email='a@test.com'").get().id;
+  await json(await call(e,'/api/shop','PUT',{name:'Alpha',slug:'gallery-test',accent:'#315c46',contact:'sales@example.com',published:true},a));
+  const pics=Array.from({length:9},()=>({data:photo}));
+  assert.equal((await call(e,'/api/products','POST',{title:'Too many',images:pics.slice(0,3)},a)).status,409);
+  const {id}=await json(await call(e,'/api/products','POST',{title:'No price',images:pics.slice(0,2),thumbnail_index:1},a));
+  const view=async()=> (await json(await call(e,'/api/me','GET',undefined,a))).products.find(p=>p.id===id);
+  let item=await view();assert.equal(item.price_cents,null);assert.equal(item.status,'available');assert.equal(item.images.length,2);assert.equal(item.photo,item.images[0].url);
+  const cover=e.db.prepare('SELECT photo_key FROM products WHERE id=?').get(id).photo_key;
+  assert.equal(e.db.prepare('SELECT position FROM product_gallery WHERE photo_key=?').get(cover).position,1);
+  const first=item.images[1];
+  assert.equal((await call(e,'/api/products/'+id,'PUT',{title:'Foreign image',images:[{id:crypto.randomUUID()}]},a)).status,400);
+  assert.equal((await call(e,'/api/products/'+id,'PUT',{title:'Foreign edit',images:[{id:first.id}]},b)).status,404);
+  const upto=(n)=>pics.slice(0,n);
+  const time=Math.floor(Date.now()/1000)+3600;
+  e.db.prepare('INSERT INTO user_plan_tiers(user_id,plus_until,pro_until,sync_version) VALUES (?,?,0,0)').run(uid,time);
+  await json(await call(e,'/api/products/'+id,'PUT',{title:'Plus item',price_cents:0,images:upto(5),thumbnail_index:4},a));
+  item=await view();assert.equal(item.price_cents,0);assert.equal(item.images.length,5);
+  assert.equal((await call(e,'/api/products/'+id,'PUT',{title:'Too many',images:upto(6)},a)).status,409);
+  e.db.prepare('UPDATE user_plan_tiers SET pro_until=? WHERE user_id=?').run(time,uid);
+  await json(await call(e,'/api/products/'+id,'PUT',{title:'Pro item',images:upto(8),thumbnail_index:6},a));
+  item=await view();assert.equal(item.images.length,8);assert.equal(e.db.prepare('SELECT COUNT(*) n FROM product_photos').get().n,8);
+  const oldCover=item.thumbnail_id;
+  assert.equal((await call(e,'/api/products/'+id,'PUT',{title:'Too many',images:pics},a)).status,400);
+  const allIds=item.images.map(g=>g.id);
+  const tenant=async path=>worker.fetch(new Request('https://gallery-test.catalog.test'+path),e);
+  assert.equal((await json(await tenant('/api/catalog'))).products[0].images.length,8);
+  e.db.prepare('UPDATE user_plan_tiers SET plus_until=0,pro_until=0 WHERE user_id=?').run(uid);
+  const publicItem=(await json(await tenant('/api/catalog'))).products[0];assert.equal(publicItem.images.length,2);assert.equal(publicItem.thumbnail_id,oldCover);
+  const hidden=item.images.find(g=>!publicItem.images.some(x=>x.id===g.id));
+  assert.equal((await call(e,hidden.url)).status,404);assert.equal((await tenant(hidden.url)).status,404);assert.equal((await call(e,hidden.url,'GET',undefined,a)).status,200);
+  assert.equal((await view()).images.length,8);
+  await json(await call(e,'/api/products/'+id,'PUT',{title:'Sold without photo changes',status:'sold',price_cents:null},a));assert.equal((await view()).images.length,8);
+  await json(await call(e,'/api/products/'+id,'PUT',{title:'Draft',status:'draft',images:allIds.slice(0,2).map(id=>({id})),thumbnail_index:1},a));
+  assert.equal(e.db.prepare('SELECT COUNT(*) n FROM product_photos').get().n,2);assert.equal((await tenant('/api/catalog')).status,200);
+  assert.equal((await call(e,(await view()).photo)).status,404);
+  await json(await call(e,'/api/products/'+id,'DELETE',undefined,a));
+  assert.equal(e.db.prepare('SELECT COUNT(*) n FROM product_photos').get().n,0);
+  assert.equal(e.db.prepare('SELECT bytes FROM photo_storage WHERE id=1').get().bytes,0);
+ }finally{restore()}
+});
+
+test('migration backfills legacy covers once without deleting photos or replacing thumbnails',()=>{
+ const e=bindings();const u=crypto.randomUUID(),p=crypto.randomUUID();
+ e.db.prepare('INSERT INTO users(id,email,created_at) VALUES (?,?,0)').run(u,'migration@example.org');
+ e.db.prepare("INSERT INTO products(id,user_id,title,price_cents,photo_key,status,created_at,updated_at) VALUES (?,?,?,0,?,'available',0,0)").run(p,u,'Legacy','legacy-photo');
+ const migration=readFileSync(new URL('../migrations/0009_product_gallery.sql',import.meta.url),'utf8');
+ e.db.exec(migration);e.db.exec(migration);
+ const g=e.db.prepare('SELECT * FROM product_gallery WHERE product_id=?').all(p);
+ assert.equal(g.length,1);assert.equal(g[0].photo_key,'legacy-photo');assert.equal(g[0].image_id,p);
+});
+
+test('Pro custom domain: one per account, pending counts, verified DNS + TLS, isolated route, revoke and 50 cap',async()=>{
+ const e=bindings(),restore=mockAuth();let a,b;try{a=await signin(e,'a@test.com');b=await signin(e,'b@test.com')}finally{restore()}
+ const uid=e.db.prepare("SELECT id FROM users WHERE email='a@test.com'").get().id;
+ const bid=e.db.prepare("SELECT id FROM users WHERE email='b@test.com'").get().id;
+ const expires=Math.floor(Date.now()/1000)+3600;
+ e.db.prepare('INSERT INTO user_plan_tiers(user_id,plus_until,pro_until,sync_version) VALUES (?,0,?,0)').run(uid,expires);
+ e.CLOUDFLARE_SAAS_ZONE_ID='1'.repeat(32);e.CLOUDFLARE_SAAS_API_TOKEN='test-token-not-an-actual-secret';e.SAAS_CNAME_TARGET='shops.catalog.test';e.STOREFRONT_SUBDOMAINS_ENABLED='true';
+ await json(await call(e,'/api/shop','PUT',{name:'Alpha',slug:'domain-alpha',accent:'#315c46',contact:'sales@example.com',published:true},a));
+ const created=await json(await call(e,'/api/products','POST',{title:'Alpha',images:[{data:photo}]},a));
+ let providerActive=false,pointed=false,createdCount=0,deletedCount=0;
+ const domain='www.customer-shop.com',cfid='a'.repeat(32),original=globalThis.fetch;
+ globalThis.fetch=async(url,opt={})=>{
+  const u=new URL(url);
+  if(u.hostname==='cloudflare-dns.com')return Response.json({Status:0,Answer:pointed?[{type:5,data:'shops.catalog.test.'}]:[]});
+  assert.equal(u.hostname,'api.cloudflare.com');
+  assert.equal(opt.headers.authorization,'Bearer '+e.CLOUDFLARE_SAAS_API_TOKEN);
+  const result={id:cfid,hostname:domain,status:providerActive?'active':'pending',ssl:{status:providerActive?'active':'pending_validation',validation_records:[{txt_name:'_acme-challenge.'+domain,txt_value:'certificate-test'}]},ownership_verification:{type:'txt',name:'_cf-custom-hostname.'+domain,value:'verification-test'}};
+  if(opt.method==='POST'){createdCount++;assert.equal(JSON.parse(opt.body).hostname,domain);return Response.json({success:true,result});}
+  if(opt.method==='DELETE'){deletedCount++;return Response.json({success:true,result:{id:cfid}})}
+  if(u.searchParams.has('page'))return Response.json({success:true,result:[]});
+  return Response.json({success:true,result});
+ };
+ const host=path=>worker.fetch(new Request('https://'+domain+path,{headers:{cookie:b}}),e);
+ try{
+  assert.equal((await call(e,'/api/shop/domain','POST',{hostname:domain},b)).status,403);
+  assert.equal(createdCount,0);
+  assert.equal((await call(e,'/api/shop/domain','POST',{hostname:'https://'+domain},a)).status,400);
+  const started=await json(await call(e,'/api/shop/domain','POST',{hostname:domain},a));assert.equal(started.record.status,'pending');assert.equal(started.record.records.length,2);assert.equal(createdCount,1);
+  assert.equal((await call(e,'/api/shop/domain','POST',{hostname:'www.another-site.com'},a)).status,409);
+  assert.equal((await host('/api/catalog')).status,404);
+  providerActive=true;e.db.prepare('UPDATE shop_custom_domains SET updated_at=0').run();
+  assert.equal((await json(await call(e,'/api/shop/domain/refresh','POST',{},a))).record.status,'pending');
+  pointed=true;e.db.prepare('UPDATE shop_custom_domains SET updated_at=0').run();
+  assert.equal((await json(await call(e,'/api/shop/domain/refresh','POST',{},a))).record.status,'active');
+  const catalog=await json(await host('/api/catalog'));assert.equal(catalog.shop.public_url,'https://'+domain+'/');assert.equal(catalog.products[0].id,created.id);
+  assert.equal((await host('/api/me')).status,404);assert.equal((await host(catalog.products[0].photo)).status,200);
+  // The 50th reserved slot is counted even before DNS verification.
+  for(let i=0;i<49;i++){const id=crypto.randomUUID();e.db.prepare('INSERT INTO users(id,email,created_at) VALUES (?,?,0)').run(id,'reserved'+i+'@test.com');e.db.prepare("INSERT INTO shop_custom_domains(user_id,hostname,status,updated_at) VALUES (?,?,'pending',0)").run(id,'www.test'+i+'.com')}
+  assert.equal((await json(await call(e,'/api/health'))).custom_domain_capacity_reached,true);
+  e.db.prepare('INSERT INTO user_plan_tiers(user_id,plus_until,pro_until,sync_version) VALUES (?,0,?,0)').run(bid,expires);
+  assert.equal((await call(e,'/api/shop/domain','POST',{hostname:'www.second-shop.com'},b)).status,409);assert.equal(createdCount,1);
+  e.db.prepare('UPDATE user_plan_tiers SET pro_until=0 WHERE user_id=?').run(uid);
+  assert.equal((await host('/api/catalog')).status,404);
+  await json(await call(e,'/api/shop/domain','DELETE',{},a));assert.equal(deletedCount,1);
+  assert.equal((await json(await call(e,'/api/health'))).custom_domain_capacity_reached,false);
+  assert.equal((await host('/api/catalog')).status,404);
+ }finally{globalThis.fetch=original}
+});
+
+test('duplicate is private, copies cover and images independently, enforces inventory and protects seller ownership',async()=>{
+ const e=bindings(),restore=mockAuth();delete e.PHOTOS;
+ try{
+  const a=await signin(e,'a@test.com'),b=await signin(e,'b@test.com');
+  await json(await call(e,'/api/shop','PUT',{slug:'copy-test',name:'Copy Test',contact:'shop@example.com',published:true,accent:'#315c46'},a));
+  const item=await json(await call(e,'/api/products','POST',{title:'Original',description:'Details',price_cents:null,images:[{data:photo},{data:photo}],thumbnail_index:1},a));
+  assert.equal((await call(e,'/api/products/'+item.id+'/duplicate','POST',{},b)).status,404);
+  const clone=await json(await call(e,'/api/products/'+item.id+'/duplicate','POST',{},a));
+  const dashboard=await json(await call(e,'/api/me','GET',undefined,a));
+  const orig=dashboard.products.find(p=>p.id===item.id),copy=dashboard.products.find(p=>p.id===clone.id);
+  assert.equal(copy.status,'draft');assert.equal(copy.title,'Original (copy)');assert.equal(copy.price_cents,null);assert.equal(copy.images.length,2);assert.notEqual(copy.photo,orig.photo);assert.equal(copy.description,'Details');
+  assert.equal((await call(e,copy.photo)).status,404);
+  let publicData=await json(await call(e,'/api/catalog/copy-test'));assert.equal(publicData.products.length,1);assert.equal(publicData.shop.free_plan,true);
+  e.db.prepare("UPDATE users SET pro=1,pro_until=? WHERE email='a@test.com'").run(Math.floor(Date.now()/1000)+3600);
+  assert.equal((await json(await call(e,'/api/catalog/copy-test'))).shop.free_plan,false);
+  e.db.prepare("UPDATE users SET pro_until=0 WHERE email='a@test.com'").run();
+  await json(await call(e,'/api/products/'+item.id+'/duplicate','POST',{},a));
+  assert.equal((await call(e,'/api/products/'+item.id+'/duplicate','POST',{},a)).status,409);
+  await json(await call(e,'/api/products/'+item.id,'DELETE',undefined,a));
+  assert.equal((await call(e,copy.photo,'GET',undefined,a)).status,200);assert.equal(e.db.prepare('SELECT COUNT(*) AS n FROM product_photos').get().n,4);
+ }finally{restore()}
+});
+
+test('paid customer account deletion requires subscription cancellation and no open checkout',async()=>{
+ const e=bindings(),restore=mockAuth();let a;try{a=await signin(e,'a@test.com')}finally{restore()}
+ e.BILLING_ENABLED='true';e.STRIPE_SECRET_KEY='rk_live_mock';e.STRIPE_WEBHOOK_SECRET='whsec_mock';e.STRIPE_PLUS_PRICE_ID='price_plus';e.STRIPE_PRO_PRICE_ID='price_pro';
+ e.db.prepare("UPDATE users SET stripe_customer='cus_mock' WHERE email='a@test.com'").run();
+ let status='active',pending=false;const original=globalThis.fetch;
+ globalThis.fetch=async url=>Response.json({data:String(url).includes('/subscriptions?')?[{status}]:pending?[{id:'cs_mock'}]:[],has_more:false});
+ try{
+  assert.equal((await call(e,'/api/account','DELETE',{confirm:'DELETE'},a)).status,409);
+  status='canceled';pending=true;assert.equal((await call(e,'/api/account','DELETE',{confirm:'DELETE'},a)).status,409);
+  pending=false;await json(await call(e,'/api/account','DELETE',{confirm:'DELETE'},a));assert.equal(e.db.prepare("SELECT COUNT(*) n FROM users WHERE email='a@test.com'").get().n,0)
+ }finally{globalThis.fetch=original}
 });

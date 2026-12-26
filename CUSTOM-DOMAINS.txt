@@ -1,0 +1,49 @@
+SOURCED HAUL — CUSTOM DOMAINS
+One Pro store gets one domain; maximum 50 reserved domains across the platform.
+Cloudflare for SaaS includes 100 hostnames on the documented non-enterprise plans.
+No purchased customer domain is included. The customer supplies a domain they own.
+
+ONE-TIME SETUP (account owner)
+1. In the sourcedhaul.com Cloudflare zone, open SSL/TLS → Custom Hostnames
+   (Cloudflare for SaaS). Review the included allowance and enable it if offered.
+   Do not accept any paid add-on without reviewing its cost.
+2. In DNS add an explicit proxied AAAA record named shops, value 100::.
+   Mark it as the SaaS fallback origin and customer CNAME target in Custom Hostnames.
+   Do not replace existing root, www, or Resend mail DNS records.
+3. In Workers & Pages → sourced → Settings → Domains & Routes, add a route
+   */* in the sourcedhaul.com zone pointing at sourced, following Cloudflare's
+   Worker-as-fallback-origin guide. Check existing routes first: preserve specific
+   routes and unrelated proxied services. Do not remove current root/www domains
+   or the *.sourcedhaul.com/* storefront route.
+4. In My Profile → API Tokens, make a custom token scoped ONLY to sourcedhaul.com,
+   Zone → SSL and Certificates → Edit/Write. Copy the token once; do not share it
+   in chat, source code or GitHub. The zone ID is on the zone Overview page.
+5. In sourced Worker Settings → Runtime variables and secrets, add two SECRETS:
+   CLOUDFLARE_SAAS_ZONE_ID = the sourcedhaul.com zone ID
+   CLOUDFLARE_SAAS_API_TOKEN = the restricted Cloudflare API token
+   Deploy. The fixed customer CNAME target is shops.sourcedhaul.com.
+6. With an approved Pro account, connect a domain you own and verify the public
+   store, product page, images and back button; verify a second domain is denied.
+   If the domain does not become active, do not promote the feature yet.
+
+CUSTOMER STEPS
+Store settings → Custom domain → enter a hostname such as www.myshop.com or
+shop.myshop.com (no https://, no path; root/apex domains are not supported in this
+first version). Add the shown CNAME and TXT records at the customer's domain
+provider, using DNS only for the CNAME if Cloudflare is the DNS provider.
+Press Check connection. Do not point a current live website to this service until
+ready to migrate it. Customer may optionally redirect their apex to www using
+their own registrar. The storefront's native sourcedhaul.com address still works.
+
+Cloudflare activation requires both hostname and TLS certificate active plus the
+exact CNAME target. Pending, failed/uncertain and removing requests all retain
+their capacity slot. Unknown hosts, cross-store assets and private routes receive
+404. Expired Pro subscriptions stop serving custom domains and the daily job
+attempts to free their slots; failed removals retain their reservation for safety.
+Do not manually provision extra custom hostnames in this zone beyond the 50 cap.
+Never publish a custom domain without ownership verification.
+
+Docs:
+https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/
+https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/worker-as-origin/
+https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/

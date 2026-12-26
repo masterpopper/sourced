@@ -1,5 +1,5 @@
 # Launch playbook
-Keep the existing waitlist live while running the production smoke tests. Do not announce the product as released until real signup, photo upload, AI draft, publishing, independent storefront settings and account deletion have been verified. See README.md for deployment and billing setup.
+Keep /waitlist accessible and verify the live app after deploying. Do not announce the product as released until real signup, gallery upload, selecting a thumbnail, optional price, publishing, independent storefront settings and account deletion have been verified. See README.md for deployment and billing setup.
 
 ## Before release
 Organic post for communities that explicitly allow promotion:
