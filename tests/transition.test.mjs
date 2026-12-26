@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import worker from '../src/worker.mjs';
+test('one shared database preserves waitlist on app launch and gates app beforehand',async()=>{
+ const db=new DatabaseSync(':memory:');
+ for(const f of ['0001_catalog.sql','0002_waitlist.sql','0003_waitlist_email.sql','0004_release.sql','0005_storefront_appearance.sql','0006_storefront_logos.sql','0007_contact_methods_and_style.sql','0008_subscription_tiers.sql'])db.exec(readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8'));
+ const env={APP_CANONICAL_ORIGIN:'https://seller.test',DB:{prepare(sql){return {bind(...params){const st=db.prepare(sql);return {first:async()=>st.get(...params)||null,all:async()=>({results:st.all(...params)}),run:async()=>st.run(...params)}}}}},BRAND:'Sourced Haul',SIGNUPS_ENABLED:'true',CONTACT_EMAIL:'test@example.com',RATE_SECRET:'s'.repeat(40),ADMIN_EXPORT_KEY:'k'.repeat(40),APP_LAUNCHED:'false',ASSETS:{fetch:async()=>new Response('application assets')}};
+ const origin='https://seller.test';
+ const call=(p,values)=>worker.fetch(new Request(origin+p,{method:values?'POST':'GET',headers:{origin,'content-type':'application/x-www-form-urlencoded'},body:values?new URLSearchParams(values):undefined}),env);
+ assert.match(await (await call('/')).text(),/COMING SOON/);
+ assert.equal((await call('/api/me')).status,404);
+ assert.equal((await call('/waitlist/join',{email:'seller@example.com',consent:'yes',source:'facebook'})).status,200);
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM waitlist').get().n,1);
+ env.APP_LAUNCHED='true';
+ assert.equal(await (await call('/')).text(),'application assets');
+ assert.equal((await (await call('/api/me')).json()).user,null);
+ assert.match(await (await call('/waitlist/admin',{key:env.ADMIN_EXPORT_KEY})).text(),/seller@example.com/);
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM waitlist').get().n,1);
+});

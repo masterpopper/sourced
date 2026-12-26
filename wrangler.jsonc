@@ -1,0 +1,44 @@
+{
+  "name": "sourced",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "seller-platform",
+      "database_id": "e509d213-8fd6-4575-ba90-41371275144b",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "BILLING_ENABLED": "false",
+    "APP_CANONICAL_ORIGIN": "https://sourcedhaul.com",
+    "STOREFRONT_SUBDOMAINS_ENABLED": "false",
+    "PLUS_PRODUCT_LIMIT": "100",
+    "PRO_PRODUCT_LIMIT": "300",
+    "REGISTRATION_ENABLED": "false",
+    "AI_DAILY_GLOBAL": "30",
+    "BRAND": "Sourced Haul",
+    "SIGNUPS_ENABLED": "true",
+    "APP_LAUNCHED": "false",
+    "EMAIL_ENABLED": "true",
+    "PUBLIC_BASE_URL": "https://sourcedhaul.com",
+    "EMAIL_FROM": "hello@updates.sourcedhaul.com",
+    "AUTH_DAILY_GLOBAL": "75",
+    "AI_ENABLED": "true",
+    "APP_PILOT_ENABLED": "false"
+  },
+  "triggers": {
+    "crons": [
+      "15 2 * * *"
+    ]
+  }
+}

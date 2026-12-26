@@ -1,0 +1,7 @@
+# Verification record — December 26, 2026
+- All 25 local integration tests pass against isolated SQLite D1-compatible SQL and mocked Resend/AI/Stripe; no real provider action.
+- Optional host-routing feature: exact configured main origin, safe www apex redirect, first-level tenant slug validation/reserved-name blocking, flag OFF by default, legacy paths and product links retained with temporary 302 (no-store) only after activation.
+- Test isolated two published tenant hosts: correct product lists/contacts; own public images and logos; cross-tenant products/photos/logos blocked, including with other owner's cookie; drafts/unpublished/missing/nested/unknown/reserved and forged host requests blocked; tenant login/account/billing/webhook/admin/waitlist/mutations blocked; root API/health/waitlist and main account flow unaffected. Old reserved slug retains path-only compatibility.
+- Host-only 30-day cookie retains Secure, HttpOnly and SameSite=Lax; server auth on main origin; logout revocation verified.
+- Previous contact/appearance/logo/AI/tier billing tests remain passing. Free 3, Plus 100, Pro 300 working configurable limits; real Stripe setup/billing disabled. No new database migrations; existing waitlist source and prior migration files unchanged.
+- No DNS, domain, Worker route, production app or database changes performed; local JS syntax verified. Browser harness cannot run with missing Chromium binary. Actual Cloudflare proxy, route, TLS and real two-store browser QA outstanding.
