@@ -139,7 +139,7 @@ async function loadDomains(){
   }else if(r.status==='error')el.innerHTML+='<p class="notice">The provider did not confirm the request. Please contact support; the reservation is retained so it cannot be duplicated.</p>';
   el.innerHTML+='<div class="row"><button type="button" class="btn secondary" id="domain-check">Check connection</button><button type="button" class="btn danger" id="domain-remove">Disconnect domain</button></div>';
   el.querySelector('#domain-check').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{show(await api('/api/shop/domain/refresh','POST',{}))}catch(err){msg(err.message)}finally{b.disabled=false}};
-  el.querySelector('#domain-remove').onclick=async e=>{if(!await customConfirm('Disconnect this domain?','Your normal Sourced Haul store and listings will remain. This custom link will stop working.','Disconnect'))return;const b=e.currentTarget;b.disabled=true;try{show(await api('/api/shop/domain','DELETE',{}));msg('Custom domain disconnected.')}catch(err){msg(err.message);await loadDomains()}finally{b.disabled=false}};
+  el.querySelector('#domain-remove').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{if(!await customConfirm('Disconnect this domain?','Your normal Sourced Haul store and listings will remain. This custom link will stop working.','Disconnect'))return;show(await api('/api/shop/domain','DELETE',{}));msg('Custom domain disconnected.')}catch(err){msg(err.message);await loadDomains()}finally{b.disabled=false}};
  }
  try{show(await api('/api/shop/domain'))}catch(err){el.innerHTML='<h3>Custom domain</h3><p class="small muted">Could not check availability. Try again later.</p>'}
 }
