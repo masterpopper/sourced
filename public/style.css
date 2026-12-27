@@ -197,3 +197,5 @@ body.storefront.layout-list .item-body{padding:24px}
 @media(max-width:600px){.storefront .store{padding-inline:16px;padding-block:18px 32px}.storefront .storetop .wrap,.storefront .foot .wrap{padding-inline:16px}.storefront .detail{grid-template-columns:minmax(0,1fr)}.storefront .store .back-to-store{margin-bottom:12px}.domain-current{align-items:flex-start}.dns-record{gap:8px}.danger-zone .btn{width:100%;min-height:48px}}
 
 .create-store-link{font-size:.8rem;text-decoration:underline;text-underline-offset:3px;color:inherit;font-weight:600;opacity:.8}.create-store-link:hover{opacity:1}.store-footer{flex-wrap:wrap;gap:12px}
+
+.contact-edit-row .contact-custom-label{grid-column:1/-1}.contact-edit-row .contact-custom-label[hidden]{display:none}
