@@ -211,3 +211,61 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');
 })});
 app.innerHTML='<div class="loading">Loading…</div>';
 if(tenantSlug||location.pathname.startsWith('/s/'))publicPage();else refresh().catch(()=>landing());
+
+// Homepage extension: append new content only. All existing landing markup,
+// styling, controls, and storefront rendering above remain unchanged.
+function appendHomepageDetails(){
+ if(tenantSlug||location.pathname!=='/')return;
+ const main=app.querySelector('main');
+ if(!main||!main.querySelector('.hero')||!main.querySelector('#steps')||!main.querySelector('.pricing')||main.querySelector('#homepage-details'))return;
+ // Use existing classes from style.css; do not override any styles.
+ const section=document.createElement('div');
+ section.id='homepage-details';
+ section.innerHTML=`<section class="strip" aria-labelledby="example-heading">
+  <div class="wrap">
+   <div class="eyebrow">Example storefront</div>
+   <h2 id="example-heading">See what your own store could look like.</h2>
+   <p class="muted">This interactive sample shows a simple catalog for an independent seller. These are example products, not items for sale.</p>
+   <div class="card">
+    <div class="flex responsive"><div><div class="eyebrow">Independent seller</div><h2>Northline Goods</h2><p class="muted">Everyday finds and accessories.</p></div><span class="badge">2 available</span></div>
+    <div class="grid3">
+     <article class="item"><img class="item-img" src="/photos/watch.jpg" alt="Classic leather strap watch" loading="lazy"><div class="item-body"><span class="badge">Available</span><h3>Classic leather strap watch</h3><strong>$42.00</strong><p class="small muted">Pre-owned · Good condition</p><details><summary class="btn secondary">View product</summary><p class="muted small">A simple everyday watch with a leather strap. This is a sample listing.</p><button type="button" class="btn" data-demo-contact="Email">Contact seller</button></details></div></article>
+     <article class="item"><img class="item-img" src="/photos/tote.jpg" alt="Everyday canvas tote" loading="lazy"><div class="item-body"><span class="badge">Available</span><h3>Everyday canvas tote</h3><strong>$18.00</strong><p class="small muted">New · Canvas</p><details><summary class="btn secondary">View product</summary><p class="muted small">A canvas tote with two handles. This is a sample listing.</p><button type="button" class="btn" data-demo-contact="Email">Contact seller</button></details></div></article>
+     <article class="card"><h3>Make it yours</h3><p class="muted">Choose a name and design, upload real photos, and list your own products. Select how buyers reach you, then publish and share a single link.</p><button class="btn" type="button" data-action="register">Create my catalog</button><p class="small muted">Free to start. Example contact buttons do not send messages.</p></article>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="wrap pricing" aria-labelledby="feature-heading">
+  <div class="eyebrow">Built for independent sellers</div>
+  <h2 id="feature-heading">Everything you need to manage your catalog.</h2>
+  <p class="muted">For secondhand sellers, handmade goods, collectibles, local shops and more.</p>
+  <div class="grid3">
+   <article class="card"><h3>Add listings your way</h3><p class="muted">Upload product photos, write descriptions, set optional prices and select a cover image.</p></article>
+   <article class="card"><h3>Customize your store</h3><p class="muted">Choose from eight design presets and customize colors, typography, layout, cards, button styles and your logo.</p></article>
+   <article class="card"><h3>Keep your stock current</h3><p class="muted">Save private drafts, publish available products and hide sold items without losing the listing.</p></article>
+   <article class="card"><h3>Share your own link</h3><p class="muted">Post your catalog in your social bio or send it to buyers. They can browse it on a phone or computer without signing up.</p></article>
+   <article class="card"><h3>Choose how buyers reach you</h3><p class="muted">Pick up to three contact methods from 20 choices, including email, Instagram, WhatsApp and custom links.</p></article>
+   <article class="card"><h3>Grow when you're ready</h3><p class="muted">Start with three products free. Paid plans offer more inventory, extra photos and removal of Sourced Haul branding.</p></article>
+  </div>
+ </section>
+ <section class="strip" aria-labelledby="faq-heading"><div class="wrap">
+  <h2 id="faq-heading">Frequently asked questions</h2>
+  <div class="grid3">
+   <article class="card"><h3>Do I need to know how to code?</h3><p class="muted">No. Add your products and customize your storefront using the editor.</p></article>
+   <article class="card"><h3>How do customers pay?</h3><p class="muted">Buyers contact you directly. You arrange payment, shipping or pickup. Sourced Haul doesn't process buyer payments or orders.</p></article>
+   <article class="card"><h3>Can I use my own domain?</h3><p class="muted">Pro includes one custom domain you already own, subject to availability and successful verification.</p></article>
+  </div>
+ </div></section>
+ <section class="wrap pricing"><h2>Ready to publish your own catalog?</h2><p class="muted">Create your storefront and start sharing your products with buyers.</p><button class="btn" type="button" data-action="register">Create my catalog</button></section>`;
+ main.append(section);
+ // Search metadata applies only to the main homepage, not seller URLs.
+ let canonical=document.querySelector('link[rel=canonical]');
+ if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.append(canonical);}
+ canonical.href=mainOrigin+'/';
+}
+if(!tenantSlug&&location.pathname==='/'){
+ const homepageDetailsObserver=new MutationObserver(appendHomepageDetails);
+ homepageDetailsObserver.observe(app,{childList:true});
+ appendHomepageDetails();
+}
